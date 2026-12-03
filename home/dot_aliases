@@ -24,6 +24,36 @@ alias ff="fastfetch"
 alias cctofu="cookiecutter gh:JoshSLawrence/cookiecutter --directory=templates/opentofu"
 alias c="claude"
 
+# azp: run the next-generation Azure CLI preview (github.com/Azure/azclips)
+# through mise without putting it on PATH. Its binary is also called `az`, so
+# installing it globally would shadow the classic Azure CLI. mise installs it on
+# first use; `azp-upgrade` fetches a newer release. The asset pattern skips the
+# "lean" and musl builds.
+_azp_tool() {
+  local os arch
+  case "$(uname -s)" in
+    Darwin) os=macos ;;
+    Linux) os=linux ;;
+    *) echo "azp: unsupported OS $(uname -s); see github.com/Azure/azclips/releases" >&2; return 1 ;;
+  esac
+  case "$(uname -m)" in
+    arm64|aarch64) arch=arm64 ;;
+    x86_64) [[ "$os" == macos ]] && arch=x86_64 || arch=x64 ;;
+    *) echo "azp: unsupported CPU $(uname -m); see github.com/Azure/azclips/releases" >&2; return 1 ;;
+  esac
+  echo "github:Azure/azclips[asset_pattern=azcli-[0-9]*-$os-$arch.tar.gz]"
+}
+azp() {
+  local tool
+  tool=$(_azp_tool) || return
+  mise x "$tool" -- az "$@"
+}
+azp-upgrade() {
+  local tool
+  tool=$(_azp_tool) || return
+  mise install "$tool@latest"
+}
+
 # kc: pick a kubeconfig from ~/.kube/configs. "None" points KUBECONFIG at
 # /dev/null so no context is loaded (unsetting it would fall back to
 # ~/.kube/config). Cancelling keeps the current config, or None if unset.
