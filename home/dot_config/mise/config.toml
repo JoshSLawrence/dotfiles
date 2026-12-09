@@ -85,6 +85,7 @@ copilot = "latest"
 codex = "latest"
 "aqua:pressly/goose" = "latest"
 postgres = "latest"
+tailscale = "latest"
 
 # Global tasks run from any directory. A project task with the same name
 # would hide this one, hence the prefix.

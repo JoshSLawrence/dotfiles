@@ -1642,6 +1642,25 @@ url = "https://downloads.sqlc.dev/sqlc_1.31.1_darwin_arm64.tar.gz"
 checksum = "sha256:40d138ec18b1cc80d2be7305917fd4deceda4e0c32d78ba5d8faa4bfa3bc0fc0"
 url = "https://downloads.sqlc.dev/sqlc_1.31.1_windows_amd64.tar.gz"
 
+[[tools.tailscale]]
+version = "1.106.4"
+backend = "aqua:tailscale/tailscale"
+specifiers = ["latest"]
+unsupported_platforms = ["windows-x64"]
+
+[tools.tailscale."platforms.linux-arm64"]
+checksum = "sha256:60f9338104b1fef6cb1a9bfc2343ada46af245f31ec725851df267b8fa4d987d"
+url = "https://pkgs.tailscale.com/stable/tailscale_1.106.4_arm64.tgz"
+
+[tools.tailscale."platforms.linux-x64"]
+checksum = "sha256:b2ed0c7b6109669d690ceef57e9112a0fc24f45c5cafacdc2ae999a91d1050f1"
+url = "https://pkgs.tailscale.com/stable/tailscale_1.106.4_amd64.tgz"
+
+[tools.tailscale."platforms.macos-arm64"]
+checksum = "blake3:0434934794d6dbb6ddf1eabc42b72aea3db65515580e36b9d7cb7e8272c55951"
+url = "https://pkgs.tailscale.com/stable/Tailscale-1.106.4-macos.pkg"
+
+[[tools.terraform]]
 [[tools.terraform]]
 version = "1.17.2"
 backend = "aqua:hashicorp/terraform"
