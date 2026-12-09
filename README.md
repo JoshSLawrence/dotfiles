@@ -199,9 +199,15 @@ for Ghostty/Neovim and Catppuccin Latte everywhere else.
 Ghostty, Neovim, and herdr follow the OS appearance natively and switch live
 (Ghostty reports it via OSC 2031; herdr and Neovim react). Tools that can only
 read their theme at startup pick it from `~/.config/theme/theme-detect.sh` when
-a shell starts. That detector is cross-platform: macOS (`AppleInterfaceStyle`),
-WSL (the Windows registry), and Linux desktops (`gsettings`). No background
-daemon is involved.
+a shell starts. That detector asks the terminal first (the color-scheme report,
+`CSI ? 996 n`, then the background colour, OSC 11), so a terminal pinned to
+dark on a light OS gets dark tools. If the terminal doesn't answer, it falls
+back to the OS: macOS (`AppleInterfaceStyle`), WSL (the Windows registry), and
+Linux desktops (`gsettings`). No background daemon is involved.
+
+In Rex, `prefix d` pins the terminal to dark and `prefix a` follows the OS again
+(Settings > Interface > Appearance > Color scheme). Open a new shell afterwards
+for the startup-only tools to pick it up.
 
 How each tool reacts:
 
@@ -216,8 +222,8 @@ How each tool reacts:
 | k9s        | Catppuccin Mocha  | Catppuccin Latte  | next launch      |
 
 Use the `theme` command to override the shell-driven tools (prompt, lazygit,
-btop, k9s): `theme light`, `theme dark`, `theme auto` (follow the OS again),
-or `theme status`. Ghostty, Neovim, and herdr always follow the OS directly.
+btop, k9s): `theme light`, `theme dark`, `theme auto` (follow the terminal or
+OS again), or `theme status`. Ghostty, Neovim, and herdr ignore the override.
 
 Herdr: only `~/.config/herdr/config.toml` is tracked. The rest of
 `~/.config/herdr` (sessions, sockets, logs) is a normal local directory,

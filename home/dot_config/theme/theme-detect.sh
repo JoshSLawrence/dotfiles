@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 #
-# theme-detect.sh - Print the current system appearance as "light" or "dark".
+# theme-detect.sh - Print the terminal's appearance as "light" or "dark".
 #
-# Works across the platforms this dotfiles repo targets:
-#   - macOS      : reads AppleInterfaceStyle
-#   - WSL        : reads the Windows apps theme from the registry
-#   - Linux (DE) : reads the GNOME/freedesktop color-scheme
+# Checks, in order:
+#   1. A manual override (see the `theme` function in .aliases).
+#   2. The terminal itself, so a terminal pinned to dark (e.g. Rex's Color
+#      scheme set to Dark) wins over a light OS. See query_terminal below.
+#   3. The OS appearance, on the platforms this dotfiles repo targets:
+#      - macOS      : reads AppleInterfaceStyle
+#      - WSL        : reads the Windows apps theme from the registry
+#      - Linux (DE) : reads the GNOME/freedesktop color-scheme
 #
-# A manual override (see the `theme` function in .aliases) always wins so you
-# can pin a mode regardless of the OS setting. Falls back to "dark" when the
-# appearance cannot be determined, matching the repo's default look.
+# Falls back to "dark" when the appearance cannot be determined, matching the
+# repo's default look. Set THEME_NO_TERMINAL_QUERY=1 to skip step 2.
 
 set -euo pipefail
 
@@ -26,6 +29,50 @@ if [[ -f "$override_file" ]]; then
             ;;
     esac
 fi
+
+# Ask the terminal which appearance it is showing. Rex, Ghostty, kitty and
+# others answer the color-scheme report request (CSI ? 996 n) with
+# CSI ? 997 ; 1 n (dark) or CSI ? 997 ; 2 n (light). OSC 11 (report the
+# background colour) covers terminals that only report colours. A final DA1
+# request (CSI c) is answered by every terminal and marks the end of the
+# replies, so a terminal that ignores the first two costs no timeout.
+query_terminal() {
+    [[ -z "${THEME_NO_TERMINAL_QUERY:-}" ]] || return 1
+    # Needs a controlling terminal; command substitution still has one.
+    (: </dev/tty) 2>/dev/null || return 1
+
+    local saved reply=""
+    saved="$(stty -g </dev/tty 2>/dev/null)" || return 1
+    stty -echo -icanon </dev/tty 2>/dev/null || return 1
+    printf '\033[?996n\033]11;?\033\\\033[c' >/dev/tty
+    IFS= read -r -d c -t 1 reply </dev/tty || true
+    stty "$saved" </dev/tty 2>/dev/null || true
+
+    local scheme_re=$'\033\\[\\?997;([12])n'
+    local bg_re='rgb:([0-9a-fA-F]+)/([0-9a-fA-F]+)/([0-9a-fA-F]+)'
+    if [[ "$reply" =~ $scheme_re ]]; then
+        [[ "${BASH_REMATCH[1]}" == 1 ]] && printf 'dark\n' || printf 'light\n'
+        return 0
+    fi
+    if [[ "$reply" =~ $bg_re ]]; then
+        # Scale each 1-4 digit hex component to 0-255, then use perceived
+        # brightness (ITU-R BT.601 weights) to call it light or dark.
+        local i hex rgb=()
+        for i in 1 2 3; do
+            hex="${BASH_REMATCH[i]}"
+            rgb+=($(( 16#$hex * 255 / ((1 << (4 * ${#hex})) - 1) )))
+        done
+        if (( (299 * rgb[0] + 587 * rgb[1] + 114 * rgb[2]) / 1000 < 128 )); then
+            printf 'dark\n'
+        else
+            printf 'light\n'
+        fi
+        return 0
+    fi
+    return 1
+}
+
+query_terminal && exit 0
 
 is_wsl() {
     [[ -n "${WSL_DISTRO_NAME:-}" ]] && return 0
