@@ -196,8 +196,9 @@ The terminal follows the OS light/dark setting. Dark uses Tokyonight (with
 Catppuccin Mocha where no Tokyonight variant exists); light uses Tokyonight Day
 for Ghostty/Neovim and Catppuccin Latte everywhere else.
 
-Ghostty, Neovim, and herdr follow the OS appearance natively and switch live
-(Ghostty reports it via OSC 2031; herdr and Neovim react). Tools that can only
+Ghostty follows the OS appearance natively. herdr and Neovim follow the
+terminal and switch live: the terminal reports light/dark flips via OSC 2031,
+so a terminal pinned to dark (e.g. Rex) keeps them dark. Tools that can only
 read their theme at startup pick it from `~/.config/theme/theme-detect.sh` when
 a shell starts. That detector asks the terminal first (the color-scheme report,
 `CSI ? 996 n`, then the background colour, OSC 11), so a terminal pinned to
@@ -214,7 +215,7 @@ How each tool reacts:
 | Tool       | Dark              | Light             | Updates          |
 | ---------- | ----------------- | ----------------- | ---------------- |
 | Ghostty    | TokyoNight Night  | TokyoNight Day    | live (native)    |
-| Neovim     | tokyonight-night  | tokyonight-day    | live (plugin)    |
+| Neovim     | tokyonight-night  | tokyonight-day    | live (native)    |
 | herdr      | tokyo-night       | catppuccin-latte  | live (native)    |
 | oh-my-posh | tokyonight-night  | Catppuccin Latte  | next shell       |
 | lazygit    | Tokyonight        | Catppuccin Latte  | next launch      |
