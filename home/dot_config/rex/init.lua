@@ -14,6 +14,11 @@ rex.bind(P .. "s", "client.settings")
 rex.bind(P .. "shift+r", "client.config.reload")
 rex.bind(P .. "b", "client.sidebar.toggle")
 
+-- Appearance: prefix+d pins Rex dark (e.g. on a light macOS), prefix+a follows
+-- the OS again. theme-detect.sh asks the terminal, so new shells match.
+rex.bind(P .. "d", "client.setting.interface.appearance.scheme", { value = "dark" })
+rex.bind(P .. "a", "client.setting.interface.appearance.scheme", { value = "auto" })
+
 -- Sessions (herdr "workspaces")
 rex.bind(P .. "w", "session.switch")
 rex.bind(P .. "shift+n", "session.new")

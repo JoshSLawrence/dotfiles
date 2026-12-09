@@ -109,7 +109,7 @@ k9s() {
 # ignore this override.
 #   theme            show detected mode + any override
 #   theme light|dark pin a mode; open a new shell for it to take effect
-#   theme auto       clear the override and follow the OS again
+#   theme auto       clear the override and follow the terminal or OS again
 theme() {
   local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/theme"
   case "${1:-status}" in
@@ -118,7 +118,7 @@ theme() {
       echo "Pinned to $1. Open a new shell for prompt/lazygit/etc to update." ;;
     auto)
       rm -f "$state_dir/override"
-      echo "Following the system appearance again (open a new shell)." ;;
+      echo "Following the terminal/system appearance again (open a new shell)." ;;
     status)
       echo "detected: $("$HOME/.config/theme/theme-detect.sh")"
       if [[ -f "$state_dir/override" ]]; then

@@ -29,6 +29,8 @@ checkout when the user says to.
   beyond the request. Mention them instead
 - **Ask instead of guessing** when a requirement is ambiguous and a wrong
   guess would be costly to undo. Give a recommendation with the question
+- **I dictate every message (speech-to-text)**, so words can come out garbled.
+  If wording seems odd or confusing, ask what I meant rather than guessing
 
 ## Docs & Commits
 

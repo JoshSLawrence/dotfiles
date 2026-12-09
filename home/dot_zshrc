@@ -17,7 +17,8 @@ fi
 # ── System light/dark theme integration ─────────────────────────────────────
 # Ghostty, Neovim, and herdr follow the OS appearance on their own. The tools
 # below can't hot-swap, so they pick their theme here at shell start based on
-# ~/.config/theme/theme-detect.sh (cross-platform: macOS, WSL, Linux).
+# ~/.config/theme/theme-detect.sh, which asks the terminal first and falls
+# back to the OS (macOS, WSL, Linux).
 THEME_DIR="$HOME/.config/theme"
 THEME_MODE="$("$THEME_DIR/theme-detect.sh" 2>/dev/null || echo dark)"
 
