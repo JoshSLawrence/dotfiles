@@ -35,6 +35,7 @@ chezmoi's names: `home/dot_zshrc` becomes `~/.zshrc` and
 │   ├── .chezmoiignore          paths left alone on purpose
 │   ├── .chezmoiscripts         package and tool installs
 │   ├── .chezmoitemplates       logging shared by the scripts
+│   ├── AppData                 Windows only: links to dot_config files
 │   ├── dot_aliases
 │   ├── dot_claude
 │   ├── dot_config
@@ -48,8 +49,11 @@ chezmoi's names: `home/dot_zshrc` becomes `~/.zshrc` and
 
 ## Install on a new machine
 
-Supported platforms are macOS, Linux (Ubuntu) and WSL (Ubuntu). On macOS,
-install [Homebrew](https://brew.sh) first.
+Supported platforms are macOS, Linux (Ubuntu), WSL (Ubuntu) and Windows 11.
+
+### macOS, Linux and WSL
+
+On macOS, install [Homebrew](https://brew.sh) first.
 
 ```bash
 sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" \
@@ -60,6 +64,36 @@ This installs chezmoi to `~/.local/bin`, clones this repo to
 `~/source/github/dotfiles`, asks the questions below, links the dotfiles and
 runs the install scripts. Open a new shell when it finishes. mise then keeps
 chezmoi up to date, so the `~/.local/bin` copy is only the bootstrap.
+
+### Windows
+
+1. Turn on Developer Mode, which lets chezmoi create symlinks without an
+   administrator shell. This opens the setting:
+
+   ```powershell
+   start ms-settings:developers
+   ```
+
+2. Install Git and PowerShell 7:
+
+   ```powershell
+   winget install --exact --id Git.Git
+   winget install --exact --id Microsoft.PowerShell
+   ```
+
+3. In a new PowerShell 7 window, not as administrator:
+
+   ```powershell
+   $install = [scriptblock]::Create((irm https://get.chezmoi.io/ps1))
+   & $install -b ~/.local/bin -- init --apply `
+     --source "$HOME/source/github/dotfiles" JoshSLawrence
+   ```
+
+This does the same as the command above. Windows asks for permission while
+winget installs some of the packages. chezmoi asks before it replaces a config
+file that already exists. See [Windows notes](#windows-notes) for what differs.
+
+### Setup questions
 
 To do it in steps, run `chezmoi init` before `chezmoi apply`: the templates
 need the config that `init` generates.
@@ -73,13 +107,15 @@ its key from that file and run `chezmoi init`.
 | Does this machine have a desktop?    | Linux         | if display set |
 | Git `user.name` and `user.email`     | all           | empty: not set |
 | Use Git Credential Manager (Windows) | WSL           | no             |
-| Separate Azure DevOps credentials    | WSL, with GCM | no             |
+| Separate Azure DevOps credentials    | Windows, WSL* | no             |
+
+\* On WSL, only with Git Credential Manager.
 
 ### GitHub token for mise
 
 mise reads a GitHub token from `gh` (`credential_command` in
-`home/dot_config/mise/config.toml`), so its GitHub API calls are not rate
-limited and no token sits in an environment variable. Run `gh auth login`
+`home/dot_config/mise/conf.d`), so its GitHub API calls are not
+rate limited and no token sits in an environment variable. Run `gh auth login`
 once per machine; new shells warn when `gh` is missing or logged out.
 
 ### Tool versions
@@ -177,18 +213,46 @@ The install scripts in `home/.chezmoiscripts` run after the dotfiles are
 linked, so a failed install never blocks the links. Package and mise installs
 run again when their list changes.
 
-| Step                               | macOS | Linux   | WSL |
-| ---------------------------------- | ----- | ------- | --- |
-| OS packages (Homebrew or apt)      | yes   | yes     | yes |
-| X11 clipboard and session packages | no    | desktop | no  |
-| JetBrains Mono Nerd Font           | cask  | desktop | no  |
-| mise, then the tools in its config | yes   | yes     | yes |
-| zsh as the login shell             | no    | yes     | yes |
-| Git identity (if given at init)    | yes   | yes     | yes |
-| Git Credential Manager (if chosen) | no    | no      | yes |
+| Step                               | macOS | Linux   | WSL | Windows  |
+| ---------------------------------- | ----- | ------- | --- | -------- |
+| OS packages                        | brew  | apt     | apt | winget   |
+| X11 clipboard and session packages | no    | desktop | no  | no       |
+| JetBrains Mono Nerd Font           | cask  | desktop | no  | winget   |
+| mise, then the tools in its config | yes   | yes     | yes | yes      |
+| zsh as the login shell             | no    | yes     | yes | no       |
+| PowerShell profile                 | no    | no      | no  | yes      |
+| Git identity (if given at init)    | yes   | yes     | yes | yes      |
+| Git Credential Manager             | no    | no      | opt | with Git |
 
-Every dotfile is linked on every platform, except Ghostty's config, which
-is skipped where there is no desktop (WSL, or Linux without one).
+Every dotfile is linked on macOS, Linux and WSL, except Ghostty's config, which
+is skipped where there is no desktop (WSL, or Linux without one), and the
+Windows-only files.
+
+### Windows notes
+
+PowerShell 7 is the shell. `home/dot_config/powershell` mirrors the zsh setup:
+
+| zsh                 | PowerShell                          |
+| ------------------- | ----------------------------------- |
+| `~/.zshrc`          | `~/.config/powershell/profile.ps1`  |
+| `~/.exports`        | `~/.config/powershell/exports.ps1`  |
+| `~/.aliases`        | `~/.config/powershell/aliases.ps1`  |
+| `~/.exports_ignored`| `~/.exports_ignored.ps1`            |
+| `theme-detect.sh`   | `theme-detect.ps1`                  |
+
+A change to an alias or export usually belongs in both columns.
+
+- `$PROFILE` stays a normal file, because OneDrive often moves and syncs it. The
+  install adds one line to it that loads `profile.ps1`.
+- Neovim, herdr and Rex look in `AppData` on Windows, so nvim is cloned to
+  `~/AppData/Local/nvim` and the other two are linked under
+  `~/AppData/Roaming`.
+- winget installs the AWS CLI, Azure CLI, Tailscale and PowerShell, which mise
+  handles elsewhere.
+- Not on Windows: Ghostty, btop, pipx and `fortune` (the cow tells the date).
+  Windows Terminal's settings are not tracked.
+- Neovim's Treesitter needs a C compiler, which is not installed for you.
+  Visual Studio with the C++ workload has one.
 
 ## Theming (automatic light/dark)
 
@@ -204,7 +268,8 @@ a shell starts. That detector asks the terminal first (the color-scheme report,
 `CSI ? 996 n`, then the background colour, OSC 11), so a terminal pinned to
 dark on a light OS gets dark tools. If the terminal doesn't answer, it falls
 back to the OS: macOS (`AppleInterfaceStyle`), WSL (the Windows registry), and
-Linux desktops (`gsettings`). No background daemon is involved.
+Linux desktops (`gsettings`). On Windows, `theme-detect.ps1` does the same with
+the registry as the fallback. No background daemon is involved.
 
 In Rex, `prefix d` pins the terminal to dark and `prefix a` follows the OS again
 (Settings > Interface > Appearance > Color scheme). Open a new shell afterwards
@@ -221,6 +286,8 @@ How each tool reacts:
 | lazygit    | Tokyonight        | Catppuccin Latte  | next launch      |
 | btop       | Tokyo Night       | Catppuccin Latte  | next launch      |
 | k9s        | Catppuccin Mocha  | Catppuccin Latte  | next launch      |
+
+Ghostty and btop do not apply on Windows.
 
 Use the `theme` command to override the shell-driven tools (prompt, lazygit,
 btop, k9s): `theme light`, `theme dark`, `theme auto` (follow the terminal or
@@ -245,10 +312,11 @@ mise run lint
 mise run test
 ```
 
-`lint` checks the shell files, renders the install scripts for five machine
+`lint` checks the shell files, renders the install scripts for six machine
 types, lints markdown and lints the workflow. `test` applies the dotfiles into
 a throwaway home directory and checks the result; it clones nvim, so it needs
-network access. Neither touches your real `$HOME`.
+network access. Neither touches your real `$HOME`. Both run on Windows too,
+where `test` needs Developer Mode.
 
 Commit authors must be on the allowlist: my personal and GitHub noreply
 identities, plus the GitHub Actions and Dependabot bots. The list is in

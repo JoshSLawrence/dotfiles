@@ -6,10 +6,7 @@ self_update.auto = true
 # seven, and installs on any other platform add entries to it.
 lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64", "windows-x64"]
 
-# mise asks gh for a GitHub token, so API calls are authenticated without a
-# token in an environment variable. Global-only: mise ignores it in projects.
-[settings.github]
-credential_command = 'gh auth token --hostname "$MISE_CREDENTIAL_HOST"'
+# The GitHub token setting is in conf.d, because its syntax differs on Windows.
 
 # mise.lock pins the exact version of every tool, "latest" included, so all
 # machines run the same versions. `mise upgrade` moves them; commit the lock.
@@ -42,8 +39,10 @@ fzf = "latest"
 # `az extension add` runs `python -m pip`, and mise's uv venv has no pip
 # unless `with` adds it. The postinstall adds or upgrades the Azure DevOps
 # extension, which lives in ~/.azure/cliextensions and so outlasts upgrades.
-azure-cli = { version = "latest", dependency_prereleases = "allow", with = ["pip"], postinstall = "az extension add --name azure-devops --upgrade --yes" }
-powershell = "latest"
+# On Windows the az launcher picks up the wrong Python, so winget installs it.
+azure-cli = { version = "latest", os = ["linux", "macos"], dependency_prereleases = "allow", with = ["pip"], postinstall = "az extension add --name azure-devops --upgrade --yes" }
+# Windows gets PowerShell from winget, which Windows Terminal detects.
+powershell = { version = "latest", os = ["linux", "macos"] }
 zoxide = "latest"
 cowsay = "latest"
 "npm:gitignore" = "latest"
@@ -54,7 +53,7 @@ arduino-cli = "latest"
 kind = "latest"
 argocd = "latest"
 spacectl = "latest"
-# No Windows release through mise: install the AWS CLI MSI there.
+# No Windows release through mise: winget installs it there.
 aws = { version = "latest", symlink_bins = "true", os = ["linux", "macos"] }
 btop = { version = "latest", os = ["linux"] }
 lazydocker = "latest"
@@ -83,9 +82,11 @@ k3d = "latest"
 cheat = "latest"
 copilot = "latest"
 codex = "latest"
+antigravity-cli = "latest"
 "aqua:pressly/goose" = "latest"
 postgres = "latest"
-tailscale = "latest"
+# No Windows release through mise: winget installs it there.
+tailscale = { version = "latest", os = ["linux", "macos"] }
 
 # Global tasks run from any directory. A project task with the same name
 # would hide this one, hence the prefix.

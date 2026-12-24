@@ -1,0 +1,6 @@
+# macOS, Linux and WSL only; windows.toml is the Windows counterpart.
+#
+# mise asks gh for a GitHub token, so API calls are authenticated without a
+# token in an environment variable. Global-only: mise ignores it in projects.
+[settings.github]
+credential_command = 'gh auth token --hostname "$MISE_CREDENTIAL_HOST"'

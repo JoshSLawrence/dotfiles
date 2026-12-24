@@ -1,3 +1,4 @@
+{{ if ne .platform "windows" -}}
 #!/usr/bin/env bash
 # Installs the OS packages that mise does not provide. chezmoi runs this
 # after linking dotfiles, so a failed install never blocks the links, and
@@ -74,8 +75,9 @@ log_info "Installing apt packages: ${packages[*]}"
 sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "${packages[@]}"
 {{- else }}
 
-log_error "Unsupported platform '{{ .platform }}': this repo supports macOS, Linux (Ubuntu) and WSL"
+log_error "Unsupported platform '{{ .platform }}': this repo supports macOS, Linux (Ubuntu), WSL and Windows"
 exit 1
 {{- end }}
 
 log_info "OS packages installed"
+{{ end -}}

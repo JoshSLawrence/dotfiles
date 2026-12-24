@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-#MISE description="Syntax-check and shellcheck the shell dotfiles and mise tasks"
+#MISE description="Syntax-check the shell and PowerShell dotfiles, and shellcheck the shell ones and mise tasks"
 set -euo pipefail
 
 # shellcheck source=mise-tasks/.lib/common.sh
 source "${MISE_PROJECT_ROOT:?run via 'mise run <task>'}/mise-tasks/.lib/common.sh"
+# shellcheck source=mise-tasks/.lib/powershell.sh
+source "${MISE_PROJECT_ROOT}/mise-tasks/.lib/powershell.sh"
 install_traps
 
 cd "$(project_root)"
@@ -34,6 +36,9 @@ shellcheck -x -s bash "${scripts[@]}" "${tasks[@]}" home/dot_aliases
 # machine-local, so shellcheck can never follow it (SC1091).
 shellcheck -x -s bash --exclude=SC1091 home/dot_exports
 log_ok "shellcheck clean"
+
+log_step "PowerShell syntax"
+ps_syntax home/dot_config/powershell/*.ps1 home/dot_config/theme/theme-detect.ps1
 
 log_step "zsh -n home/dot_zshrc"
 if command -v zsh >/dev/null 2>&1; then

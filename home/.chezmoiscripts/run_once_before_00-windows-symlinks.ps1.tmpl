@@ -1,0 +1,21 @@
+{{ if eq .platform "windows" -}}
+# Windows only: checks that this account may create symlinks before chezmoi
+# links anything, because chezmoi's own error does not say how to fix it.
+$ErrorActionPreference = 'Stop'
+
+{{ template "logging.ps1" "windows-symlinks" }}
+
+$dir = Join-Path ([IO.Path]::GetTempPath()) "chezmoi-symlink-$([Guid]::NewGuid().ToString('N'))"
+$null = New-Item -ItemType Directory -Path $dir
+try {
+    $target = Join-Path $dir 'target'
+    $null = New-Item -ItemType File -Path $target
+    $null = New-Item -ItemType SymbolicLink -Path (Join-Path $dir 'link') -Target $target
+} catch {
+    Write-LogError "Cannot create symlinks: $_"
+    Write-LogError "Turn on Developer Mode ('start ms-settings:developers'), then run 'chezmoi apply' again"
+    exit 1
+} finally {
+    Remove-Item -LiteralPath $dir -Recurse -Force
+}
+{{ end -}}

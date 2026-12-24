@@ -68,6 +68,7 @@
 .docker
 .dotnet
 .exports_ignored
+.exports_ignored.ps1
 .fx
 .gitconfig
 .gitconfig.d
@@ -115,7 +116,64 @@ Pictures
 Public
 source
 
-{{ if not .hasGUI -}}
-# Ghostty needs a desktop. On WSL the terminal runs on the Windows side.
+{{ if or (not .hasGUI) (eq .platform "windows") -}}
+# Ghostty needs a desktop and has no Windows release. On WSL the terminal runs
+# on the Windows side.
 .config/ghostty
+{{- end }}
+
+{{ if eq .platform "windows" -}}
+# Unix-only files. PowerShell has its own profile in .config/powershell.
+.aliases
+.exports
+.zshrc
+.config/btop
+.config/mise/conf.d/unix.toml
+.config/theme/theme-detect.sh
+
+# Linked into AppData instead, where the Windows builds look.
+.config/herdr
+.config/rex
+
+# AppData holds only the tracked files and the nvim clone.
+AppData/*
+!AppData/Local
+!AppData/Roaming
+AppData/Local/*
+!AppData/Local/nvim
+AppData/Roaming/*
+!AppData/Roaming/herdr
+!AppData/Roaming/rex
+AppData/Roaming/herdr/*
+!AppData/Roaming/herdr/config.toml
+AppData/Roaming/rex/*
+!AppData/Roaming/rex/init.lua
+
+# Windows folders, legacy junctions and registry hives.
+Application Data
+Contacts
+Cookies
+Favorites
+Links
+Local Settings
+My Documents
+NetHood
+NTUSER.DAT*
+ntuser.*
+OneDrive*
+PrintHood
+Recent
+Saved Games
+Searches
+SendTo
+Start Menu
+Templates
+Videos
+{{- else -}}
+# Windows-only files.
+AppData
+.config/mise/conf.d/windows.toml
+.config/lazygit/windows.yml
+.config/powershell
+.config/theme/theme-detect.ps1
 {{- end }}

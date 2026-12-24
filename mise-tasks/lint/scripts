@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-#MISE description="Render the chezmoi run scripts for five machine types, lint them and assert the run plan"
+#MISE description="Render the chezmoi run scripts for six machine types, lint them and assert the run plan"
 set -euo pipefail
 
 # shellcheck source=mise-tasks/.lib/common.sh
 source "${MISE_PROJECT_ROOT:?run via 'mise run <task>'}/mise-tasks/.lib/common.sh"
 # shellcheck source=mise-tasks/.lib/chezmoi.sh
 source "${MISE_PROJECT_ROOT}/mise-tasks/.lib/chezmoi.sh"
+# shellcheck source=mise-tasks/.lib/powershell.sh
+source "${MISE_PROJECT_ROOT}/mise-tasks/.lib/powershell.sh"
 install_traps
 
 cd "$(project_root)"
@@ -17,7 +19,7 @@ make_tmpdir work
 cz_init "$work"
 
 # name|expected scripts|data. The data sets cover every branch of the
-# templates; the last one has an apostrophe in the git name to prove the
+# templates; wsl-optin has an apostrophe in the git name to prove the
 # shellQuote escaping survives shellcheck.
 datasets=(
   'darwin|10 20 40|{"platform":"darwin","hasGUI":true,"gitName":"Jane Doe","gitEmail":"jane@example.com","wslGitCredentialManager":false,"azureDevOpsUseHttpPath":false}'
@@ -25,6 +27,7 @@ datasets=(
   'linux-headless|10 20 30|{"platform":"linux","hasGUI":false,"gitName":"","gitEmail":"","wslGitCredentialManager":false,"azureDevOpsUseHttpPath":false}'
   'wsl|10 20 30|{"platform":"wsl","hasGUI":false,"gitName":"","gitEmail":"","wslGitCredentialManager":false,"azureDevOpsUseHttpPath":false}'
   'wsl-optin|10 20 30 40|{"platform":"wsl","hasGUI":false,"gitName":"Jane O'"'"'Doe","gitEmail":"jane@example.com","wslGitCredentialManager":true,"azureDevOpsUseHttpPath":true}'
+  'windows|00 10 20 30 40|{"platform":"windows","hasGUI":true,"gitName":"Jane O'"'"'Doe","gitEmail":"jane@example.com","wslGitCredentialManager":false,"azureDevOpsUseHttpPath":true}'
 )
 
 failures=0
@@ -53,7 +56,7 @@ for entry in "${datasets[@]}"; do
       rm "$out/$base"
       continue
     fi
-    num="${base#run_*_after_}"
+    num="${base#run_*_*_}"
     planned="${planned:+$planned }${num%%-*}"
   done < <(find home/.chezmoiscripts -name '*.tmpl' | sort -t_ -k4)
 
@@ -65,6 +68,10 @@ for entry in "${datasets[@]}"; do
 
   for f in "$out"/*; do
     [[ -e "$f" ]] || continue
+    if [[ "$f" == *.ps1 ]]; then
+      ps_syntax "$f" || fail "$name: $(basename "$f") has a syntax error."
+      continue
+    fi
     bash -n "$f" || fail "$name: $(basename "$f") has a syntax error."
     shellcheck -s bash "$f" || fail "$name: shellcheck failed on $(basename "$f")."
   done
@@ -73,9 +80,9 @@ for entry in "${datasets[@]}"; do
   has_gui="${data#*\"hasGUI\":}"
   has_gui="${has_gui%%,*}"
   if grep -qx '\.config/ghostty' <<<"$ignore"; then ignored=true; else ignored=false; fi
-  if [[ "$has_gui" == "true" && "$ignored" == "true" ]] ||
-    [[ "$has_gui" == "false" && "$ignored" == "false" ]]; then
-    fail "$name: .config/ghostty ignored=$ignored but hasGUI=$has_gui. Ghostty must be ignored exactly when there is no GUI."
+  if [[ "$has_gui" == "false" || "$name" == windows ]]; then want=true; else want=false; fi
+  if [[ "$ignored" != "$want" ]]; then
+    fail "$name: .config/ghostty ignored=$ignored but hasGUI=$has_gui. Ghostty must be ignored exactly when there is no GUI, and on Windows."
   else
     log_ok "$name: ghostty ignored=$ignored (hasGUI=$has_gui)"
   fi

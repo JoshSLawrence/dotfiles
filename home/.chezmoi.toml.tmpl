@@ -16,7 +16,7 @@
 {{- /* WSL has no Linux desktop (that is the Windows side), so only native
        Linux needs asking. Guess from the session: a display server variable
        means a desktop; the prompt can still override the guess. */ -}}
-{{- $hasGUI := eq $platform "darwin" -}}
+{{- $hasGUI := or (eq $platform "darwin") (eq $platform "windows") -}}
 {{- if eq $platform "linux" -}}
 {{-   $guiGuess := ne (or (env "DISPLAY") (env "WAYLAND_DISPLAY")) "" -}}
 {{-   $hasGUI = promptBoolOnce . "hasGUI" "Does this Linux machine have a desktop (GUI)" $guiGuess -}}
@@ -29,13 +29,21 @@
 {{- $azureDevOpsUseHttpPath := false -}}
 {{- if eq $platform "wsl" -}}
 {{-   $wslGitCredentialManager = promptBoolOnce . "wslGitCredentialManager" "Use Git Credential Manager from Git for Windows" false -}}
-{{-   if $wslGitCredentialManager -}}
-{{-     $azureDevOpsUseHttpPath = promptBoolOnce . "azureDevOpsUseHttpPath" "Keep separate credentials per Azure DevOps repo (useHttpPath)" false -}}
-{{-   end -}}
+{{- end -}}
+{{- /* Git for Windows always comes with Git Credential Manager. */ -}}
+{{- if or (eq $platform "windows") $wslGitCredentialManager -}}
+{{-   $azureDevOpsUseHttpPath = promptBoolOnce . "azureDevOpsUseHttpPath" "Keep separate credentials per Azure DevOps repo (useHttpPath)" false -}}
 {{- end -}}
 
 sourceDir = {{ .chezmoi.workingTree | quote }}
 mode = "symlink"
+{{ if eq $platform "windows" }}
+
+# PowerShell 7 without the profile: the scripts do not need it.
+[interpreters.ps1]
+    command = "pwsh"
+    args = ["-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]
+{{- end }}
 
 [data]
     platform = {{ $platform | quote }}

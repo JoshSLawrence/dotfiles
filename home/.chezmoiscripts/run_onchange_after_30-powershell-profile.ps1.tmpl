@@ -1,0 +1,24 @@
+{{ if eq .platform "windows" -}}
+# Makes PowerShell 7 load ~/.config/powershell/profile.ps1. $PROFILE sits in
+# Documents, which OneDrive often moves and syncs, so it stays a normal file
+# you own and only gains one line.
+$ErrorActionPreference = 'Stop'
+
+{{ template "logging.ps1" "powershell-profile" }}
+
+$line = '. "$HOME/.config/powershell/profile.ps1"'
+$content = if (Test-Path -LiteralPath $PROFILE) { Get-Content -LiteralPath $PROFILE -Raw } else { '' }
+
+if ("$content".Contains($line)) {
+    Write-LogInfo "$PROFILE already loads the dotfiles, skipping"
+} else {
+    $null = New-Item -ItemType Directory -Path (Split-Path $PROFILE) -Force
+    $separator = if ($content -and -not $content.EndsWith("`n")) { "`n" } else { '' }
+    Add-Content -LiteralPath $PROFILE -Value "$separator$line"
+    Write-LogInfo "Added the dotfiles to $PROFILE"
+}
+
+if ("$content" -match '(?m)^[^#\r\n]*oh-my-posh') {
+    Write-LogWarn "$PROFILE also starts oh-my-posh: remove that line, or every shell sets up the prompt twice"
+}
+{{ end -}}

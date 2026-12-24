@@ -1,0 +1,61 @@
+{{ if eq .platform "windows" -}}
+# Installs the Windows packages that mise does not provide. chezmoi runs this
+# after linking dotfiles, and again whenever the rendered script changes (for
+# example when a package is added below).
+$ErrorActionPreference = 'Stop'
+
+{{ template "logging.ps1" "install-packages" }}
+
+if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+    Write-LogError "winget not found: install 'App Installer' from the Microsoft Store, then run 'chezmoi apply' again"
+    exit 1
+}
+
+$packages = @(
+    'Amazon.AWSCLI'
+    'BurntSushi.ripgrep.MSVC'
+    'Git.Git'
+    'Microsoft.AzureCLI'
+    'Microsoft.PowerShell'
+    'Microsoft.WindowsTerminal'
+    'Tailscale.Tailscale'
+)
+
+# A font copied in by hand is invisible to winget, so look for the files.
+$fontDirs = "$env:WINDIR\Fonts", "$env:LOCALAPPDATA\Microsoft\Windows\Fonts"
+if (Get-ChildItem -Path $fontDirs -Filter 'JetBrainsMonoNerdFont*' -ErrorAction SilentlyContinue) {
+    Write-LogInfo 'JetBrains Mono Nerd Font already installed, skipping'
+} else {
+    $packages += 'DEVCOM.JetBrainsMonoNerdFont'
+}
+
+$failed = @()
+foreach ($id in $packages) {
+    $null = winget list --id $id --exact --source winget --accept-source-agreements --disable-interactivity
+    if ($LASTEXITCODE -eq 0) {
+        Write-LogInfo "$id already installed, skipping"
+        continue
+    }
+    Write-LogInfo "Installing $id (Windows may ask for permission)"
+    winget install --id $id --exact --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+    if ($LASTEXITCODE -ne 0) {
+        Write-LogWarn "winget could not install $id (exit code $LASTEXITCODE)"
+        $failed += $id
+    }
+}
+
+if ($failed) {
+    Write-LogError "Not installed: $($failed -join ', '). Fix the errors above, then run 'chezmoi apply' again"
+    exit 1
+}
+
+# mise adds this extension on the other platforms. A fresh install is not on
+# PATH yet, hence the full path.
+$az = "$env:ProgramFiles\Microsoft SDKs\Azure\CLI2\wbin\az.cmd"
+if (Test-Path -LiteralPath $az) {
+    Write-LogInfo 'Adding the Azure DevOps extension to the Azure CLI'
+    & $az extension add --name azure-devops --upgrade --yes --only-show-errors
+    if ($LASTEXITCODE -ne 0) { Write-LogWarn "Could not add it: run 'az extension add --name azure-devops'" }
+}
+Write-LogInfo 'Windows packages installed'
+{{ end -}}
