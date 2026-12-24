@@ -16,8 +16,12 @@ rex.bind(P .. "b", "client.sidebar.toggle")
 
 -- Appearance: prefix+d pins Rex dark (e.g. on a light macOS), prefix+a follows
 -- the OS again. theme-detect.sh asks the terminal, so new shells match.
-rex.bind(P .. "d", "client.setting.interface.appearance.scheme", { value = "dark" })
-rex.bind(P .. "a", "client.setting.interface.appearance.scheme", { value = "auto" })
+-- Rex for Windows names this setting differently from Rex for Mac.
+local is_windows = package.config:sub(1, 1) == "\\"
+local appearance = is_windows and "client.setting.theme"
+  or "client.setting.interface.appearance.scheme"
+rex.bind(P .. "d", appearance, { value = "dark" })
+rex.bind(P .. "a", appearance, { value = "auto" })
 
 -- Sessions (herdr "workspaces")
 rex.bind(P .. "w", "session.switch")
