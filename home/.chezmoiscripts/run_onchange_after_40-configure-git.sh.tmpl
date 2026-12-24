@@ -1,4 +1,4 @@
-{{ if or .gitName .gitEmail .wslGitCredentialManager -}}
+{{ if and (ne .platform "windows") (or .gitName .gitEmail .wslGitCredentialManager) -}}
 #!/usr/bin/env bash
 # Applies the git settings chosen at `chezmoi init` (stored in
 # ~/.config/chezmoi/chezmoi.toml, never in this public repo). Runs again when

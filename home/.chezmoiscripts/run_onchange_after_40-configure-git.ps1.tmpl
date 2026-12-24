@@ -1,0 +1,36 @@
+{{ if and (eq .platform "windows") (or .gitName .gitEmail .azureDevOpsUseHttpPath) -}}
+# Applies the git settings chosen at `chezmoi init` (stored in
+# ~/.config/chezmoi/chezmoi.toml, never in this public repo). Runs again when
+# an answer changes. ~/.gitconfig stays a normal file you own: this only sets
+# values and never unsets them. Git for Windows already sets up Git Credential
+# Manager.
+$ErrorActionPreference = 'Stop'
+
+{{ template "logging.ps1" "configure-git" }}
+
+function Set-GitConfig([string] $Key, [string] $Value) {
+    Write-LogInfo "Setting git $Key"
+    git config --global $Key $Value
+    if ($LASTEXITCODE -ne 0) {
+        Write-LogError "git config failed for ${Key}: check ~/.gitconfig, then run 'chezmoi apply' again"
+        exit 1
+    }
+}
+
+# Here-strings, because PowerShell also ends a quoted string at a curly quote.
+{{- if .gitName }}
+Set-GitConfig 'user.name' @'
+{{ .gitName }}
+'@
+{{- end }}
+{{- if .gitEmail }}
+Set-GitConfig 'user.email' @'
+{{ .gitEmail }}
+'@
+{{- end }}
+{{- if .azureDevOpsUseHttpPath }}
+Set-GitConfig 'credential.https://dev.azure.com.useHttpPath' 'true'
+{{- end }}
+
+Write-LogInfo 'git configured'
+{{ end -}}

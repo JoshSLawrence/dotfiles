@@ -1,3 +1,4 @@
+{{ if ne .platform "windows" -}}
 #!/usr/bin/env bash
 # Installs mise if it is missing, then the tools in ~/.config/mise/config.toml
 # at the versions in mise.lock. The hashes below change whenever either file
@@ -26,3 +27,4 @@ fi
 log_info "Installing tools from ~/.config/mise/config.toml (this can take a while)"
 "$mise" install
 log_info "mise tools installed"
+{{ end -}}

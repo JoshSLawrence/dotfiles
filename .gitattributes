@@ -1,0 +1,4 @@
+# Every file is LF on every platform. Git for Windows defaults to converting
+# checkouts to CRLF, which breaks the bash tasks and would put CRLF in the
+# configs that $HOME links to.
+* text=auto eol=lf

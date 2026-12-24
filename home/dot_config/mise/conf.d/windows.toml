@@ -1,0 +1,4 @@
+# Windows only; unix.toml is the macOS, Linux and WSL counterpart, and explains
+# the setting. mise runs this command through cmd, which expands %VAR%, not $VAR.
+[settings.github]
+credential_command = 'gh auth token --hostname %MISE_CREDENTIAL_HOST%'

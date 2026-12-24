@@ -1,0 +1,5 @@
+# Layered on top of config.yml by the PowerShell profile (LG_CONFIG_FILE).
+# The nvim-remote preset is POSIX shell, and lazygit runs editors through cmd
+# on Windows.
+os:
+  editPreset: "nvim"

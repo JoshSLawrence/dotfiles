@@ -1,0 +1,32 @@
+{{ if eq .platform "windows" -}}
+# Installs mise if it is missing, then the tools in ~/.config/mise/config.toml
+# at the versions in mise.lock. The hashes below change whenever either file
+# does, which makes chezmoi run this script again.
+# mise config hash: {{ include "dot_config/mise/config.toml" | sha256sum }}
+# mise lock hash: {{ include "dot_config/mise/mise.lock" | sha256sum }}
+$ErrorActionPreference = 'Stop'
+
+{{ template "logging.ps1" "mise" }}
+
+# The PowerShell profile activates mise from ~/.local/bin, so install it there.
+$mise = Join-Path $HOME '.local\bin\mise.exe'
+if (Test-Path -LiteralPath $mise) {
+    Write-LogInfo 'mise already installed at ~/.local/bin/mise.exe, skipping'
+} else {
+    Write-LogInfo 'Installing mise from https://mise.run'
+    Invoke-RestMethod https://mise.run/powershell | Invoke-Expression
+}
+
+if (-not (Test-Path -LiteralPath $mise)) {
+    Write-LogError "mise not found at ${mise}: install it with 'irm https://mise.run/powershell | iex', then run 'chezmoi apply' again"
+    exit 1
+}
+
+Write-LogInfo 'Installing tools from ~/.config/mise/config.toml (this can take a while)'
+& $mise install
+if ($LASTEXITCODE -ne 0) {
+    Write-LogError "mise install failed: fix the errors above, then run 'chezmoi apply' again"
+    exit 1
+}
+Write-LogInfo 'mise tools installed'
+{{ end -}}

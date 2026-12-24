@@ -16,6 +16,12 @@ work="" # declared for shellcheck: make_tmpdir assigns it by name
 make_tmpdir work
 cz_init "$work"
 root="$(project_root)"
+nvim=.config/nvim
+if [[ "${OS:-}" == Windows_NT ]]; then
+  # chezmoi writes C:/ paths, and git-bash's readlink prints /c/ ones.
+  root="$(cygpath -u "$root")"
+  nvim=AppData/Local/nvim
+fi
 
 # Scripts are excluded because they install packages and would touch the
 # machine; the lint:scripts task covers them. Externals stay in: the nvim
@@ -35,11 +41,11 @@ bad=0
 while IFS= read -r f; do
   log_error "Regular file, expected a symlink into home/: ${f#"$CZ_DEST"/}"
   bad=$((bad + 1))
-done < <(find "$CZ_DEST" -path "$CZ_DEST/.config/nvim" -prune -o -type f -print)
+done < <(find "$CZ_DEST" -path "$CZ_DEST/$nvim" -prune -o -type f -print)
 managed=0
 while IFS= read -r rel; do
   p="$CZ_DEST/$rel"
-  case "$rel" in .config/nvim | .config/nvim/*) continue ;; esac
+  case "$rel" in "$nvim" | "$nvim"/*) continue ;; esac
   [[ -d "$p" && ! -L "$p" ]] && continue
   managed=$((managed + 1))
   if [[ ! -L "$p" ]]; then
@@ -60,6 +66,19 @@ done < <(cz managed --include=files,symlinks)
 [[ $managed -gt 0 ]] || die "chezmoi manages no files; check .chezmoiroot and the source path."
 [[ $bad -eq 0 ]] || die "$bad path(s) are not symlinks into home/. Check mode = \"symlink\" in .chezmoi.toml.tmpl."
 log_ok "$managed managed paths are symlinks"
+
+log_step "Only this platform's shell files are managed"
+if [[ "${OS:-}" == Windows_NT ]]; then
+  wanted=.config/powershell/profile.ps1 unwanted=.zshrc
+else
+  wanted=.zshrc unwanted=.config/powershell/profile.ps1
+fi
+files="$(cz managed --include=files,symlinks)"
+grep -qxF "$wanted" <<<"$files" || die "$wanted is not managed. Check home/.chezmoiignore."
+if grep -qxF "$unwanted" <<<"$files"; then
+  die "$unwanted is managed on the wrong platform. Check home/.chezmoiignore."
+fi
+log_ok "$wanted managed, $unwanted ignored"
 
 log_step "opencode/AGENTS.md resolves to CLAUDE.md"
 agents="$CZ_DEST/.config/opencode/AGENTS.md"

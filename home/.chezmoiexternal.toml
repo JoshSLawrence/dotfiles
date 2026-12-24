@@ -1,9 +1,10 @@
 # Code that lives in its own repo. chezmoi fetches each one on the first
 # `chezmoi apply` and only updates it on `chezmoi apply --refresh-externals`.
+# chezmoi always renders this file as a template.
 
 # My Neovim config: a full git checkout to commit and push from.
 # --ff-only means a refresh never creates a merge commit in it.
-[".config/nvim"]
+[{{ if eq .platform "windows" }}"AppData/Local/nvim"{{ else }}".config/nvim"{{ end }}]
     type = "git-repo"
     url = "https://github.com/JoshSLawrence/nvim.git"
     pull.args = ["--ff-only"]
