@@ -72,7 +72,6 @@
 .fx
 .gitconfig
 .gitconfig.d
-.gnupg
 .gnupg_pre_2.1
 .IdentityService
 .kube
@@ -126,6 +125,7 @@ source
 # Unix-only files. PowerShell has its own profile in .config/powershell.
 .aliases
 .exports
+.gnupg
 .zshrc
 .config/btop
 .config/mise/conf.d/unix.toml
@@ -142,8 +142,11 @@ AppData/*
 AppData/Local/*
 !AppData/Local/nvim
 AppData/Roaming/*
+!AppData/Roaming/gnupg
 !AppData/Roaming/herdr
 !AppData/Roaming/rex
+AppData/Roaming/gnupg/*
+!AppData/Roaming/gnupg/gpg-agent.conf
 AppData/Roaming/herdr/*
 !AppData/Roaming/herdr/config.toml
 AppData/Roaming/rex/*
@@ -170,6 +173,10 @@ Start Menu
 Templates
 Videos
 {{- else -}}
+# Leave keys, sockets and all other GnuPG state on this machine.
+.gnupg/*
+!.gnupg/gpg-agent.conf
+
 # Windows-only files.
 AppData
 .config/mise/conf.d/windows.toml

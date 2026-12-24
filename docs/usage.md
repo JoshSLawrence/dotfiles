@@ -26,6 +26,18 @@ These files load in every shell. Keep project credentials scoped to the
 project. Setting `MISE_GITHUB_TOKEN` overrides the
 [GitHub CLI integration](../home/dot_config/mise/conf.d/).
 
+## GPG passphrase prompts
+
+The [GPG agent config](../home/private_dot_gnupg/gpg-agent.conf) caches each
+passphrase for up to 8 hours of inactivity or 12 hours total. This applies
+to GnuPG across your account, including Git signing. While the passphrase
+is cached, programs running as you can request signatures without a prompt.
+
+chezmoi links only `gpg-agent.conf` in `~/.gnupg` on macOS, Linux and WSL
+or `%APPDATA%\gnupg` on Windows. Keys and trust data stay local. If GnuPG
+is already running, use `gpgconf --reload gpg-agent` to pick up changes
+and clear cached passphrases.
+
 ## What gets installed
 
 chezmoi links the files before installing packages. If a package install

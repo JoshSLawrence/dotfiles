@@ -17,10 +17,12 @@ make_tmpdir work
 cz_init "$work"
 root="$(project_root)"
 nvim=.config/nvim
+gnupg=.gnupg
 if [[ "${OS:-}" == Windows_NT ]]; then
   # chezmoi writes C:/ paths, and git-bash's readlink prints /c/ ones.
   root="$(cygpath -u "$root")"
   nvim=AppData/Local/nvim
+  gnupg=AppData/Roaming/gnupg
 fi
 
 # Scripts are excluded because they install packages and would touch the
@@ -79,6 +81,22 @@ if grep -qxF "$unwanted" <<<"$files"; then
   die "$unwanted is managed on the wrong platform. Check home/.chezmoiignore."
 fi
 log_ok "$wanted managed, $unwanted ignored"
+
+log_step "Only the GnuPG agent config is managed"
+agent="$CZ_DEST/$gnupg/gpg-agent.conf"
+[[ -L "$agent" && -f "$agent" ]] || die "Missing $gnupg/gpg-agent.conf link. Check home/.chezmoiignore."
+cmp -s "$agent" "$root/home/private_dot_gnupg/gpg-agent.conf" ||
+  die "GnuPG agent settings differ from the shared config. Check the link target."
+if [[ "${OS:-}" != Windows_NT && -n "$(find "$CZ_DEST/.gnupg" -prune ! -perm 700 -print)" ]]; then
+  die "Expected ~/.gnupg permissions 0700. Keep the private_ directory prefix."
+fi
+mkdir -p "$CZ_DEST/$gnupg/private-keys-v1.d"
+touch "$CZ_DEST/$gnupg/private-keys-v1.d/test.key" "$CZ_DEST/$gnupg/trustdb.gpg"
+unmanaged="$(cz unmanaged)"
+if grep -qF "$gnupg/" <<<"$unmanaged"; then
+  die "GnuPG state appears in chezmoi unmanaged. Check home/.chezmoiignore."
+fi
+log_ok "$gnupg/gpg-agent.conf linked, keys and trust database ignored"
 
 log_step "opencode/AGENTS.md resolves to CLAUDE.md"
 agents="$CZ_DEST/.config/opencode/AGENTS.md"
